@@ -1,0 +1,19 @@
+{% load finance %}
+<div class="col-12 col-md-6 col-xl-4"><div class="card-pf hover h-100" style="padding:1.2rem">
+  <div class="d-flex gap-3 align-items-center">
+    <div class="goal-ring" style="--p:{{ g.percent }};--c:{{ g.color }}"><div>{{ g.percent }}%</div></div>
+    <div class="flex-grow-1" style="min-width:0"><a href="{% url 'goals:detail' g.pk %}" class="fw-bold text-decoration-none text-reset d-block text-truncate">{{ g.name }}</a>
+      <div class="small text-muted">{% if g.deadline %}до {{ g.deadline|date:date_format }}{% else %}без срока{% endif %}</div>
+      {% if g.is_done %}<span class="chip income mt-1">Достигнута</span>{% elif g.is_overdue %}<span class="chip expense mt-1">Срок истёк</span>{% endif %}</div>
+    <span class="cat-ico lg" style="background:{{ g.color }}"><i data-lucide="{{ g.icon }}"></i></span>
+  </div>
+  <div class="progress-pf mt-3"><div style="width:{{ g.percent }}%;background:{{ g.color }}"></div></div>
+  <div class="d-flex justify-content-between small mt-2"><span class="fw-semibold num">{{ g.current|money:g.currency }}</span><span class="text-muted num">из {{ g.target_amount|money:g.currency }}</span></div>
+  {% if g.monthly_needed %}<div class="small text-muted mt-1">Нужно откладывать ≈ <b class="num">{{ g.monthly_needed|money:g.currency }}</b> в месяц</div>{% endif %}
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-soft btn-sm flex-grow-1" data-pf-modal="{% url 'goals:contribute' g.pk %}">Пополнить</button>
+    <a class="btn btn-outline-pf btn-sm" href="{% url 'goals:detail' g.pk %}">История</a>
+    <button class="btn-icon" data-pf-modal="{% url 'goals:edit' g.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+    <button class="btn-icon danger" data-pf-delete="{% url 'goals:delete' g.pk %}" data-pf-confirm="Удалить цель «{{ g.name }}» вместе с историей пополнений?" title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
+  </div>
+</div></div>

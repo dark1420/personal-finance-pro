@@ -1,0 +1,33 @@
+{% load static finance %}<!doctype html>
+<html lang="ru" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Personal Finance Pro</title>
+  <script>
+    (function(){try{var p=localStorage.getItem('pf-theme')||'auto';
+    var d=p==='dark'||(p==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-bs-theme',d?'dark':'light');}catch(e){}})();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23635BFF'/><path d='M9 21l4-5 4 3 6-8' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="manifest" href="{% url 'core:manifest' %}">
+  <meta name="theme-color" content="#635BFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Финансы">
+  <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/app.css' %}">
+</head>
+<body class="auth-page">
+  <div class="auth-wrap">
+    <div class="brand justify-content-center mb-3 p-0">
+      <span class="brand-logo"><i data-lucide="trending-up"></i></span>
+      <span>Personal Finance <span style="color:var(--pf-primary)">Pro</span></span>
+    </div>
+    <div class="card-pf"><div class="card-body-pf p-4">{% block content %}{% endblock %}</div></div>
+    <div class="text-center small text-muted mt-3">Данные хранятся только на этом компьютере</div>
+  </div>
+  <script src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script>window.lucide && window.lucide.createIcons();</script>
+</body>
+</html>

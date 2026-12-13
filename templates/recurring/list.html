@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Платежи{% endblock %}
+{% block page_title %}Платежи{% endblock %}
+{% block content %}
+{% include "payments/_tabs.html" with tab="recurring" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Осталось оплатить в этом месяце</div><div class="value text-expense" style="font-size:1.2rem">{{ to_pay|money:base_currency }}</div><span class="small text-muted">{{ to_pay_n }} платежей</span></div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Уже оплачено в этом месяце</div><div class="value text-income" style="font-size:1.2rem">{{ paid_sum|money:base_currency }}</div><span class="small text-muted">{{ paid_n }} платежей</span></div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Регулярные доходы / мес.</div><div class="value text-income" style="font-size:1.2rem">{{ monthly_in|money:base_currency }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Регулярные расходы / мес.</div><div class="value text-expense" style="font-size:1.2rem">{{ monthly_out|money:base_currency }}</div>{% if monthly_save %}<span class="small text-muted">+ в накопления {{ monthly_save|money:base_currency }}</span>{% endif %}</div></div>
+</div>
+<div class="d-flex align-items-center justify-content-end gap-2 flex-wrap mb-3">
+  {% if due_count %}<form method="post" action="{% url 'recurring:run' %}">{% csrf_token %}<button class="btn btn-outline-pf"><i data-lucide="play" style="width:15px;height:15px"></i> Провести наступившие ({{ due_count }})</button></form>{% endif %}
+  <button class="btn btn-primary" data-pf-modal="{% url 'recurring:add' %}"><i data-lucide="plus" style="width:16px;height:16px"></i> Новый платёж</button>
+</div>
+<div class="card-pf">
+  <div class="table-responsive"><table class="table table-pf">
+    <thead><tr><th>Платёж</th><th>Периодичность</th><th>Следующая дата</th><th>Статус</th><th class="text-end">Сумма</th><th></th></tr></thead>
+    <tbody>
+    {% for p in items %}
+      <tr class="{% if not p.is_active %}opacity-50{% endif %}">
+        <td><span class="cat-badge"><span class="cat-ico sm" style="background:{{ p.category.color }}"><i data-lucide="{{ p.category.icon }}"></i></span><span>{{ p.title }}<div class="small text-muted fw-normal">{{ p.category.name }}{% if p.auto_post %} · автоматически{% endif %}</div></span></span></td>
+        <td>{{ p.get_frequency_display }}</td>
+        <td class="num">{{ p.next_date|date:date_format }}</td>
+        <td>{% if p.status == 'paid' %}<span class="chip income">Оплачено</span>
+            {% elif p.status == 'overdue' %}<span class="chip expense">Просрочено</span>
+            {% elif p.status == 'due' %}<span class="chip expense">Пора оплатить</span>
+            {% elif p.status == 'soon' %}<span class="chip warn">Ждёт оплаты</span>
+            {% elif p.status == 'stopped' %}<span class="chip">Остановлен</span>
+            {% else %}<span class="chip">Позже</span>{% endif %}</td>
+        <td class="text-end num fw-bold {% if p.type == 'income' %}text-income{% elif p.type == 'saving' %}text-saving{% else %}text-expense{% endif %}">{% if p.type == 'income' %}+{% else %}−{% endif %}{{ p.amount|money:p.account.currency }}</td>
+        <td class="text-end text-nowrap">
+          {% if p.is_active %}<form method="post" action="{% url 'recurring:post' p.pk %}" class="d-inline" data-confirm-form="Отметить «{{ p.title }}» за {{ p.next_date|date:date_format }} как {% if p.type == 'income' %}полученное{% else %}оплаченное{% endif %}? Будет добавлена операция.">{% csrf_token %}<button class="btn btn-sm {% if p.status in 'overdue,due,soon' %}btn-soft{% else %}btn-icon{% endif %}" title="Отметить оплаченным"><i data-lucide="check" style="width:16px;height:16px"></i>{% if p.status in 'overdue,due,soon' %} {% if p.type == 'income' %}Получил{% else %}Оплатил{% endif %}{% endif %}</button></form>{% endif %}
+          <button class="btn-icon" data-pf-modal="{% url 'recurring:edit' p.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+          <button class="btn-icon danger" data-pf-delete="{% url 'recurring:delete' p.pk %}" data-pf-confirm="Удалить платёж «{{ p.title }}»? Уже созданные операции останутся." title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty"><i data-lucide="repeat"></i><div>Платежей нет. Добавьте зарплату, аренду, коммуналку, связь.</div></div></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+<p class="small text-muted mt-3">Нажмите «Оплатил», когда заплатили: в операциях появится расход, а платёж сдвинется на следующий период. Платежи с пометкой «автоматически» проводятся сами при первом открытии приложения после наступления даты.</p>
+{% endblock %}

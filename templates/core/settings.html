@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Настройки{% endblock %}
+{% block page_title %}Настройки{% endblock %}
+{% block content %}
+<ul class="nav nav-pills mb-3 gap-1" id="settingsTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link {% if tab == 'general' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-general">Основные</button></li>
+  <li class="nav-item"><button class="nav-link {% if tab == 'salary' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-salary">Зарплата</button></li>
+  {% if not simple_mode %}<li class="nav-item"><button class="nav-link {% if tab == 'currency' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-currency">Валюты и курсы</button></li>{% endif %}
+  <li class="nav-item"><button class="nav-link {% if tab == 'backup' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-backup">Резервные копии</button></li>
+  <li class="nav-item"><button class="nav-link {% if tab == 'data' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-data">Данные и импорт</button></li>
+  <li class="nav-item"><button class="nav-link {% if tab == 'security' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-security">Безопасность</button></li>
+</ul>
+<div class="tab-content">
+
+<div class="tab-pane fade {% if tab == 'general' %}show active{% endif %}" id="tab-general">
+  <div class="card-pf" style="max-width:760px"><form method="post" class="card-body-pf pt-4">{% csrf_token %}<input type="hidden" name="form" value="general">
+    {% include "core/_form_fields.html" with form=form %}
+    <div class="small text-muted mt-3">Простой режим прячет валюты и курсы, лишние графики и способ оплаты. Выключите его, если нужны несколько валют, несколько счетов и полная аналитика.{% if not simple_mode %} Основная валюта влияет на итоги дашборда, аналитики и бюджета: при смене проверьте лимиты бюджета.{% endif %}</div>
+    <button class="btn btn-primary mt-3">Сохранить</button></form></div>
+  <div class="card-pf mt-3" style="max-width:760px"><div class="card-head"><h6>Другие разделы</h6></div><div class="card-body-pf">
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-pf" href="{% url 'categories:list' %}"><i data-lucide="tags" style="width:16px;height:16px"></i> Категории</a>
+      <a class="btn btn-outline-pf" href="{% url 'reports:index' %}"><i data-lucide="file-text" style="width:16px;height:16px"></i> Отчёты</a>
+      <a class="btn btn-outline-pf" href="{% url 'analytics:index' %}"><i data-lucide="chart-column" style="width:16px;height:16px"></i> Аналитика</a>
+      <a class="btn btn-outline-pf" href="{% url 'accounts:list' %}"><i data-lucide="wallet" style="width:16px;height:16px"></i> Счета и переводы</a>
+    </div></div></div>
+</div>
+
+<div class="tab-pane fade {% if tab == 'salary' %}show active{% endif %}" id="tab-salary">
+  <div class="card-pf" style="max-width:760px"><div class="card-head"><h6>Зарплата и накопления</h6></div>
+    <form method="post" action="{% url 'core:settings_payday_config' %}" class="card-body-pf">{% csrf_token %}
+      <p class="small text-muted">Если указан день зарплаты, на дашборде появится сумма, которую можно тратить в день до следующей зарплаты. Она учитывает платежи, кредиты и долги, которые наступят раньше.</p>
+      {% include "core/_form_fields.html" with form=pform %}
+      <button class="btn btn-primary mt-3">Сохранить</button>
+    </form>
+    <div class="card-body-pf pt-0"><hr>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="post" action="{% url 'core:notify_test' %}">{% csrf_token %}<button class="btn btn-outline-pf" {% if not is_windows %}disabled{% endif %}><i data-lucide="bell-ring" style="width:16px;height:16px"></i> Проверить уведомление</button></form>
+        <span class="small text-muted">Уведомления о платежах показываются, пока запущено приложение: один раз в день, если есть платежи сегодня, завтра или просроченные.</span>
+      </div></div>
+  </div>
+</div>
+
+<div class="tab-pane fade {% if tab == 'security' %}show active{% endif %}" id="tab-security">
+  <div class="card-pf" style="max-width:760px"><div class="card-body-pf pt-4">
+    <div class="d-flex align-items-center gap-2 mb-2"><i data-lucide="circle-user" style="width:18px;height:18px"></i>
+      <span>Вы вошли как <b>{{ user.get_username }}</b>{% if user.last_login %}, последний вход {{ user.last_login|date:"d.m.Y H:i" }}{% endif %}</span></div>
+    <p class="small text-muted">Пароль хранится только в виде хеша (PBKDF2-SHA256 с солью) — восстановить его из базы невозможно.
+      После 5 неудачных попыток вход блокируется на 5 минут. Забытый пароль можно сбросить командой
+      <code>python manage.py changepassword ЛОГИН</code>.</p>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-primary" href="{% url 'users:password_change' %}"><i data-lucide="key-round" style="width:16px;height:16px"></i> Сменить пароль</a>
+      <form method="post" action="{% url 'users:logout' %}">{% csrf_token %}<button class="btn btn-outline-pf"><i data-lucide="log-out" style="width:16px;height:16px"></i> Выйти</button></form>
+    </div>
+  </div></div>
+  <div class="card-pf mt-3" style="max-width:760px"><div class="card-head"><h6><i data-lucide="smartphone" style="width:17px;height:17px"></i> Ввод с телефона</h6></div><div class="card-body-pf">
+    <p class="small text-muted mb-2">Телефон и компьютер должны быть в одной сети Wi-Fi. Закройте приложение и запустите его файлом <b>start_phone.bat</b>. Потом откройте на телефоне адрес из списка и войдите своим логином и паролем. В браузере телефона выберите «Добавить на главный экран», и появится значок.</p>
+    {% if lan_urls %}<div class="small mb-2">Адреса вашего компьютера в сети:</div>{% for u in lan_urls %}<div><code>{{ u }}</code></div>{% endfor %}{% endif %}
+    <div class="tip warning mt-3 mb-0"><i data-lucide="triangle-alert"></i><div>В режиме телефона связь идёт без шифрования HTTPS. Используйте его только дома, в своей сети. Первый вход с компьютера нужно сделать заранее, иначе режим не запустится.</div></div>
+  </div></div>
+</div>
+
+{% if not simple_mode %}
+<div class="tab-pane fade {% if tab == 'currency' %}show active{% endif %}" id="tab-currency">
+  <div class="card-pf" style="max-width:760px"><div class="card-body-pf pt-4">
+    {% if rates_placeholder %}<div class="tip warning"><i data-lucide="triangle-alert"></i><div><b>Курсы — не актуальные.</b> Это начальные значения-заглушки, они не получены из реальных данных. Введите свои курсы или обновите их с cbu.uz (нужен интернет).</div></div>{% endif %}
+    <form method="post" action="{% url 'core:rates_save' %}">{% csrf_token %}
+      <div class="text-muted small mb-2">Сколько сум (UZS) стоит одна единица валюты:</div>
+      {% for r in rates %}
+      <div class="row g-2 align-items-center mb-2"><div class="col-3 col-md-2 fw-bold">1 {{ r.code }} =</div>
+        <div class="col-5 col-md-4"><input class="form-control" name="rate_{{ r.code }}" value="{{ r.rate_uzs|floatformat:2 }}" inputmode="decimal" data-money autocomplete="off"></div>
+        <div class="col-4 col-md-6 small text-muted">UZS · {{ r.source }}{% if not r.is_placeholder %}, {{ r.updated_at|date:"d.m.Y H:i" }}{% endif %}</div></div>
+      {% endfor %}
+      <button class="btn btn-primary mt-2">Сохранить курсы</button>
+    </form>
+    <hr>
+    <form method="post" action="{% url 'core:rates_fetch' %}" class="d-flex gap-2 align-items-center flex-wrap">{% csrf_token %}
+      <button class="btn btn-outline-pf"><i data-lucide="rotate-ccw" style="width:15px;height:15px"></i> Обновить с cbu.uz</button>
+      <span class="small text-muted">Необязательно. Запрос уходит только по нажатию кнопки; финансовые данные не отправляются.</span></form>
+  </div></div>
+</div>
+{% endif %}
+
+<div class="tab-pane fade {% if tab == 'backup' %}show active{% endif %}" id="tab-backup">
+  <div class="row g-3">
+    <div class="col-12 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Автокопирование</h6></div><div class="card-body-pf">
+      <form method="post" action="{% url 'core:settings_backup_config' %}">{% csrf_token %}{% include "core/_form_fields.html" with form=bform %}<button class="btn btn-primary mt-3">Сохранить</button></form>
+      {% if app_settings.backup_extra_dir %}
+        <div class="small mt-3 {% if app_settings.extra_backup_error %}text-expense{% else %}text-muted{% endif %}">
+          {% if app_settings.extra_backup_error %}Копия во внешнюю папку не создана: {{ app_settings.extra_backup_error }}
+          {% elif app_settings.last_extra_backup_at %}Последняя копия во внешней папке: {{ app_settings.last_extra_backup_at|date:"d.m.Y H:i" }}
+          {% else %}Копия во внешнюю папку будет создана при следующем копировании.{% endif %}</div>
+      {% endif %}
+      <hr><form method="post" action="{% url 'core:backup_create' %}">{% csrf_token %}<button class="btn btn-soft w-100"><i data-lucide="database-backup" style="width:16px;height:16px"></i> Создать копию сейчас</button></form>
+      <hr><form method="post" action="{% url 'core:backup_upload' %}" enctype="multipart/form-data" data-confirm-form="Текущая база будет заменена файлом. Перед этим создаётся страховочная копия. Продолжить?">{% csrf_token %}
+        <label class="form-label">Восстановить из файла (.sqlite3)</label><input type="file" name="file" accept=".sqlite3,.db,.sqlite" class="form-control mb-2" required>
+        <button class="btn btn-outline-pf w-100"><i data-lucide="upload" style="width:15px;height:15px"></i> Восстановить</button></form>
+    </div></div></div>
+    <div class="col-12 col-xl-8"><div class="card-pf h-100"><div class="card-head"><h6>Сохранённые копии</h6><span class="small text-muted">Папка backups/ рядом с программой</span></div>
+      <div class="table-responsive"><table class="table table-pf"><thead><tr><th>Файл</th><th>Тип</th><th>Размер</th><th></th></tr></thead><tbody>
+        {% for b in backups %}<tr><td><div class="fw-semibold">{{ b.mtime|date:"d.m.Y H:i" }}</div><div class="small text-muted">{{ b.name }}</div></td>
+          <td><span class="chip {% if b.kind|slice:':4' == 'auto' %}primary{% endif %}">{{ b.kind }}</span></td><td class="num">{{ b.size|filesizeformat }}</td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="{% url 'core:backup_restore' b.name %}" class="d-inline" data-confirm-form="Восстановить базу из копии от {{ b.mtime|date:'d.m.Y H:i' }}? Текущие данные будут заменены (страховочная копия создаётся).">{% csrf_token %}<button class="btn btn-soft btn-sm">Восстановить</button></form>
+            <a class="btn-icon d-inline-grid" href="{% url 'core:backup_download' b.name %}" title="Скачать"><i data-lucide="download" style="width:16px;height:16px"></i></a>
+            <form method="post" action="{% url 'core:backup_delete' b.name %}" class="d-inline" data-confirm-form="Удалить эту копию?">{% csrf_token %}<button class="btn-icon danger" title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></form></td></tr>
+        {% empty %}<tr><td colspan="4"><div class="empty">Копий пока нет</div></td></tr>{% endfor %}</tbody></table></div></div></div>
+  </div>
+</div>
+
+<div class="tab-pane fade {% if tab == 'data' %}show active{% endif %}" id="tab-data">
+  <div class="row g-3">
+    <div class="col-12 col-lg-6"><div class="card-pf h-100"><div class="card-head"><h6>Экспорт / импорт всех данных (JSON)</h6></div><div class="card-body-pf">
+      <p class="small text-muted">Полный перенос: счета, категории, операции, бюджеты, цели, платежи, кредиты, долги и настройки. Фото чеков в файл не входят: они лежат в папке media.</p>
+      <a class="btn btn-primary mb-3" href="{% url 'core:data_export' %}"><i data-lucide="download" style="width:16px;height:16px"></i> Экспортировать JSON</a>
+      <form method="post" action="{% url 'core:data_import' %}" enctype="multipart/form-data" data-confirm-form="Все текущие данные будут ЗАМЕНЕНЫ содержимым файла (копия текущих сохраняется). Продолжить?">{% csrf_token %}
+        <input type="file" name="file" accept=".json" class="form-control mb-2" required><button class="btn btn-outline-pf"><i data-lucide="upload" style="width:15px;height:15px"></i> Импортировать JSON</button></form></div></div></div>
+    <div class="col-12 col-lg-6"><div class="card-pf h-100"><div class="card-head"><h6>Импорт транзакций из CSV</h6></div><div class="card-body-pf">
+      <p class="small text-muted">Формат — как у экспорта (разделитель «;»): Дата, Название, Тип, Категория, Сумма, Валюта, Счёт, … Счета и категории должны уже существовать. Если в файле есть ошибки — не импортируется ничего.</p>
+      <form method="post" action="{% url 'core:csv_import' %}" enctype="multipart/form-data">{% csrf_token %}
+        <input type="file" name="file" accept=".csv" class="form-control mb-2" required><button class="btn btn-outline-pf"><i data-lucide="upload" style="width:15px;height:15px"></i> Импортировать CSV</button></form></div></div></div>
+    <div class="col-12 col-lg-6"><div class="card-pf h-100" style="border-color:var(--pf-expense)"><div class="card-head"><h6 class="text-expense">Удалить все данные</h6></div><div class="card-body-pf">
+      <p class="small text-muted">Стирает счета, операции, бюджеты, цели и платежи (категории возвращаются к стандартным). Перед удалением создаётся копия.</p>
+      <form method="post" action="{% url 'core:data_wipe' %}" class="d-flex gap-2">{% csrf_token %}<input class="form-control" name="confirm" placeholder="Введите: УДАЛИТЬ" autocomplete="off"><button class="btn btn-expense">Удалить</button></form></div></div></div>
+  </div>
+</div>
+</div>
+{% endblock %}

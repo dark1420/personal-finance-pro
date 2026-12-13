@@ -1,0 +1,19 @@
+<form method="post" action="{{ action }}" data-pf-form novalidate enctype="multipart/form-data" {% if tx_form %}data-tx-form{% endif %}>
+  {% csrf_token %}
+  <span data-modal-size="{{ size }}" hidden></span>
+  <div class="modal-header">
+    <h5 class="modal-title">{{ title }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+  </div>
+  <div class="modal-body">
+    {% if form.quick_chips %}
+    <div class="quick-chips mb-3"><div class="small text-muted mb-1">Частые траты. Нажмите, чтобы заполнить:</div>
+      <div class="d-flex flex-wrap gap-2">{% for q in form.quick_chips %}<button type="button" class="chip quick" data-quick data-title="{{ q.title }}" data-type="{{ q.type }}" data-category="{{ q.category }}" data-amount="{{ q.amount }}">{{ q.title }}{% if q.amount_text %} · {{ q.amount_text }}{% endif %}</button>{% endfor %}</div></div>
+    {% endif %}
+    {% include "core/_form_fields.html" %}
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-pf" data-bs-dismiss="modal">Отмена</button>
+    <button type="submit" class="btn btn-primary">{{ submit }}</button>
+  </div>
+</form>

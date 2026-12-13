@@ -1,0 +1,22 @@
+{% extends "users/auth_base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<h5 class="fw-bold mb-1">Вход</h5>
+<p class="text-muted small mb-3">Введите логин и пароль, чтобы открыть свои финансы.</p>
+{% if locked %}
+  <div class="alert alert-danger py-2 small">Слишком много неудачных попыток. Попробуйте через {{ lock_minutes }} мин.</div>
+{% elif form.non_field_errors %}
+  <div class="alert alert-danger py-2 small">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="mb-3"><label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>{{ form.username }}</div>
+  <div class="mb-3"><label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>{{ form.password }}</div>
+  <div class="form-check form-switch mb-3">
+    <input type="checkbox" name="remember" id="id_remember" class="form-check-input" role="switch"{% if form.remember.value %} checked{% endif %}>
+    <label class="form-check-label" for="id_remember">{{ form.remember.label }}</label>
+  </div>
+  <button class="btn btn-primary w-100">Войти</button>
+</form>
+<p class="small text-muted mt-3 mb-0">Забыли пароль? Выполните в папке программы:<br><code>python manage.py changepassword ЛОГИН</code></p>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Операции{% endblock %}
+{% block page_title %}Операции{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <button class="btn btn-income" data-pf-modal="{% url 'transactions:add' %}?type=income"><i data-lucide="plus" style="width:16px;height:16px"></i> Доход</button>
+  <button class="btn btn-expense" data-pf-modal="{% url 'transactions:add' %}?type=expense"><i data-lucide="minus" style="width:16px;height:16px"></i> Расход</button>
+  <button class="btn btn-saving" data-pf-modal="{% url 'transactions:add' %}?type=saving" title="Деньги ушли в накопления: это не расход"><i data-lucide="piggy-bank" style="width:16px;height:16px"></i> Накопление</button>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-outline-pf btn-sm" href="{% url 'categories:list' %}"><i data-lucide="tags" style="width:15px;height:15px"></i> Категории</a>
+    <a class="btn btn-outline-pf btn-sm" href="{% url 'reports:index' %}"><i data-lucide="file-text" style="width:15px;height:15px"></i> Отчёт</a>
+    <a class="btn btn-outline-pf btn-sm" href="{% url 'reports:csv' %}?{{ qs_no_page }}"><i data-lucide="file-down" style="width:15px;height:15px"></i> CSV</a>
+    <a class="btn btn-outline-pf btn-sm" href="{% url 'reports:xlsx' %}?{{ qs_no_page }}"><i data-lucide="file-spreadsheet" style="width:15px;height:15px"></i> Excel</a>
+  </div>
+</div>
+
+<form method="get" class="card-pf filters mb-3" style="padding:1rem 1.1rem">
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4 col-xl-3"><label class="form-label">Поиск по названию</label>
+      <input class="form-control" name="q" value="{{ f.q }}" placeholder="Например: аренда"></div>
+    <div class="col-6 col-md-2 col-xl-2"><label class="form-label">Тип</label>
+      <select class="form-select" name="type"><option value="">Все</option><option value="income" {% if f.type == 'income' %}selected{% endif %}>Доходы</option><option value="expense" {% if f.type == 'expense' %}selected{% endif %}>Расходы</option><option value="saving" {% if f.type == 'saving' %}selected{% endif %}>Накопления</option></select></div>
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Категории</label>
+      <div class="dropdown"><button type="button" class="form-select text-start" data-bs-toggle="dropdown" data-bs-auto-close="outside">{% if selected_cats %}Выбрано: {{ selected_cats|length }}{% else %}Все категории{% endif %}</button>
+        <div class="dropdown-menu p-2" style="max-height:320px;overflow:auto;min-width:250px">
+          {% for c in categories %}<label class="dropdown-item rounded-3 d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input mt-0" name="category" value="{{ c.id }}" {% if c.id|stringformat:"s" in selected_cats %}checked{% endif %}>
+            <span class="cat-ico sm" style="background:{{ c.color }}"><i data-lucide="{{ c.icon }}"></i></span>{{ c.name }}</label>{% endfor %}
+        </div></div></div>
+    {% if show_accounts %}<div class="col-6 col-md-3 col-xl-2"><label class="form-label">Счёт</label>
+      <select class="form-select" name="account"><option value="">Все счета</option>{% for a in accounts %}<option value="{{ a.id }}" {% if f.account == a.id|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Дата с</label><input type="date" class="form-control" name="date_from" value="{{ f.date_from }}"></div>
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Дата по</label><input type="date" class="form-control" name="date_to" value="{{ f.date_to }}"></div>
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Сумма от</label><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control" name="min_amount" value="{{ f.min_amount }}"></div>
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Сумма до</label><input type="text" inputmode="decimal" autocomplete="off" data-money class="form-control" name="max_amount" value="{{ f.max_amount }}"></div>
+    <div class="col-12 col-md-6 col-xl-4 d-flex gap-2">
+      <button class="btn btn-primary"><i data-lucide="filter" style="width:15px;height:15px"></i> Применить</button>
+      {% if has_filters %}<a class="btn btn-outline-pf" href="{% url 'transactions:list' %}">Сбросить</a>{% endif %}</div>
+  </div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Доходы</div><div class="value text-income" style="font-size:1.2rem">{{ income|money:base_currency }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Расходы</div><div class="value text-expense" style="font-size:1.2rem">{{ expense|money:base_currency }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Осталось после расходов</div><div class="value {% if net >= 0 %}text-income{% else %}text-expense{% endif %}" style="font-size:1.2rem">{{ net|smoney:base_currency }}</div><span class="small text-muted">{{ total_count }} операций</span></div></div>
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Отправлено в накопления</div><div class="value text-saving" style="font-size:1.2rem">{{ saved|money:base_currency }}</div></div></div>
+</div>
+
+<div class="card-pf">
+  <div class="table-responsive">
+    <table class="table table-pf">
+      <thead><tr>
+        <th><a class="th-sort" href="?{{ qs_no_sort }}&sort={% if sort == 'date' %}-date{% else %}date{% endif %}">Дата {% if sort == 'date' %}↓{% elif sort == '-date' %}↑{% endif %}</a></th>
+        <th><a class="th-sort" href="?{{ qs_no_sort }}&sort={% if sort == 'title' %}-title{% else %}title{% endif %}">Название {% if sort == 'title' %}↓{% elif sort == '-title' %}↑{% endif %}</a></th>
+        <th>Категория</th>{% if show_accounts %}<th class="d-none d-lg-table-cell">Счёт</th>{% endif %}{% if not simple_mode %}<th class="d-none d-xl-table-cell">Оплата</th>{% endif %}
+        <th class="text-end"><a class="th-sort" href="?{{ qs_no_sort }}&sort={% if sort == 'amount' %}-amount{% else %}amount{% endif %}">Сумма {% if sort == 'amount' %}↓{% elif sort == '-amount' %}↑{% endif %}</a></th><th></th></tr></thead>
+      <tbody>
+      {% for t in page %}
+        <tr>
+          <td class="num text-muted">{{ t.date|date:date_format }}</td>
+          <td><div class="fw-semibold">{{ t.title }}{% if t.is_recurring %} <i data-lucide="repeat" style="width:13px;height:13px;color:var(--pf-primary)" title="Повторяющаяся"></i>{% endif %}{% if t.receipt %} <a href="{% url 'transactions:receipt' t.pk %}" target="_blank" title="Открыть чек"><i data-lucide="paperclip" style="width:14px;height:14px"></i></a>{% endif %}</div>{% if t.comment %}<div class="small text-muted text-truncate" style="max-width:280px">{{ t.comment }}</div>{% endif %}</td>
+          <td><span class="cat-badge"><span class="cat-ico sm" style="background:{{ t.category.color }}"><i data-lucide="{{ t.category.icon }}"></i></span>{{ t.category.name }}</span></td>
+          {% if show_accounts %}<td class="d-none d-lg-table-cell text-muted">{{ t.account.name }}</td>{% endif %}
+          {% if not simple_mode %}<td class="d-none d-xl-table-cell text-muted">{{ t.get_payment_method_display }}</td>{% endif %}
+          <td class="text-end num fw-bold {{ t|tx_class }}">{{ t|tx_money }}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn-icon" data-pf-modal="{% url 'transactions:edit' t.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+            <button class="btn-icon danger" data-pf-delete="{% url 'transactions:delete' t.pk %}" data-pf-confirm="Удалить операцию «{{ t.title }}»?" title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty"><i data-lucide="search-x"></i><div>{% if has_filters %}По заданным фильтрам ничего не найдено{% else %}Операций пока нет{% endif %}</div></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="p-3 d-flex justify-content-center"><ul class="pagination mb-0">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ qs_no_page }}&page={{ page.previous_page_number }}">‹</a></li>{% endif %}
+    <li class="page-item active"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ qs_no_page }}&page={{ page.next_page_number }}">›</a></li>{% endif %}
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}

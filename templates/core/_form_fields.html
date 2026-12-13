@@ -1,0 +1,36 @@
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+<div class="row g-3">
+  {% for field in form %}
+    {% if field.is_hidden %}{{ field }}
+    {% else %}
+    <div class="col-md-{{ field.field.col|default:12 }}" {% if field.name == 'frequency' %}data-freq-wrap{% endif %}>
+      {% if field.field.widget.input_type == 'checkbox' %}
+        <div class="form-check form-switch"><input type="checkbox" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-check-input" role="switch"{% if field.value %} checked{% endif %}>
+          <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% elif field.name == 'type' and field.field.widget.input_type == 'radio' %}
+        <div class="type-switch">
+          {% for radio in field %}
+            <input type="radio" class="btn-check" name="{{ field.html_name }}" id="{{ radio.id_for_label }}" value="{{ radio.data.value }}"{% if radio.data.selected %} checked{% endif %}>
+            <label for="{{ radio.id_for_label }}" class="t-{{ radio.data.value }}">{{ radio.choice_label }}</label>
+          {% endfor %}
+        </div>
+      {% elif field.name == 'kind' or field.name == 'direction' %}
+        <label class="form-label">{{ field.label }}</label>
+        <div class="type-switch">
+          {% for radio in field %}
+            <input type="radio" class="btn-check" name="{{ field.html_name }}" id="{{ radio.id_for_label }}" value="{{ radio.data.value }}"{% if radio.data.selected %} checked{% endif %}>
+            <label for="{{ radio.id_for_label }}" class="{% if radio.data.value == 'withdraw' or radio.data.value == 'i_owe' %}t-expense{% else %}t-income{% endif %}">{{ radio.choice_label }}</label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == 'amount' and tx_form %}
+          <div class="amount-wrap">{{ field }}<span class="ccy" id="amountCcy"></span></div>
+        {% else %}{{ field }}{% endif %}
+      {% endif %}
+      {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+      {% for e in field.errors %}<div class="invalid-msg">{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>

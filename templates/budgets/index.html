@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Бюджет{% endblock %}
+{% block page_title %}Бюджет{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="seg">
+    <a href="?month={{ prev_month|date:'Y-m' }}">‹</a><a class="active" href="?month={{ month_str }}">{{ month|month_full }}</a><a href="?month={{ next_month|date:'Y-m' }}">›</a>
+  </div>
+  <div class="ms-auto d-flex gap-2">
+    {% if status %}
+      <button class="btn btn-outline-pf" data-pf-modal="{% url 'budgets:set' month_str %}"><i data-lucide="pencil" style="width:15px;height:15px"></i> Общий лимит</button>
+      <button class="btn btn-primary" data-pf-modal="{% url 'budgets:limit_add' month_str %}"><i data-lucide="plus" style="width:15px;height:15px"></i> Лимит категории</button>
+      <button class="btn-icon danger" data-pf-delete="{% url 'budgets:delete' month_str %}" data-pf-confirm="Удалить весь бюджет за {{ month|month_full }}?" title="Удалить бюджет месяца"><i data-lucide="trash-2" style="width:17px;height:17px"></i></button>
+    {% endif %}
+  </div>
+</div>
+
+{% if not status %}
+  <div class="card-pf empty py-5"><i data-lucide="chart-pie"></i><h5>На {{ month|month_full }} бюджет не задан</h5>
+    <p class="text-muted mb-3">Задайте общий лимит расходов и лимиты по категориям — приложение будет следить за расходами и предупреждать о превышении.</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+      <button class="btn btn-primary" data-pf-modal="{% url 'budgets:set' month_str %}">Задать бюджет</button>
+    </div></div>
+{% else %}
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5"><div class="card-pf stat-card">
+      <div class="label">Общий бюджет месяца (в {{ base_currency }})</div>
+      <div class="d-flex align-items-end justify-content-between"><div class="value">{{ status.spent|money:base_currency }}</div><div class="text-muted pb-1">из {{ status.total_limit|money:base_currency }}</div></div>
+      <div class="progress-pf {{ status.state }} my-2" style="height:12px"><div style="width:{{ status.bar }}%"></div></div>
+      <div class="d-flex justify-content-between small"><span>Использовано {{ status.pct|floatformat:0 }}%</span>
+        <span class="{% if status.left < 0 %}text-expense fw-bold{% else %}text-income{% endif %}">{% if status.left < 0 %}Превышение {{ status.left|abs_value|money:base_currency }}{% else %}Осталось {{ status.left|money:base_currency }}{% endif %}</span></div>
+      {% if status.state == 'over' %}<div class="tip danger mt-3 mb-0"><i data-lucide="triangle-alert"></i><div>Общий бюджет месяца превышен.</div></div>
+      {% elif status.state == 'warn' %}<div class="tip warning mt-3 mb-0"><i data-lucide="circle-alert"></i><div>Израсходовано более {{ status.threshold }}% бюджета.</div></div>{% endif %}
+    </div></div>
+    <div class="col-12 col-lg-7"><div class="card-pf stat-card">
+      <div class="label">План и факт</div>
+      <div class="row text-center mt-2 g-2">
+        <div class="col-6"><div class="text-muted small">Запланировано по категориям</div><div class="fw-bold num">{{ status.planned_sum|money:base_currency }}</div></div>
+        <div class="col-6"><div class="text-muted small">Расходы вне лимитов</div><div class="fw-bold num">{{ status.unplanned|money:base_currency }}</div></div>
+      </div>
+      {% if not simple_mode %}<div class="small text-muted mt-3">Суммы бюджета задаются и сравниваются в основной валюте ({{ base_currency }}); расходы в других валютах пересчитываются по сохранённым курсам.</div>{% endif %}
+    </div></div>
+  </div>
+
+  <div class="card-pf"><div class="card-head"><h6>Лимиты по категориям</h6></div>
+    <div class="table-responsive"><table class="table table-pf">
+      <thead><tr><th>Категория</th><th style="min-width:200px">Использование</th><th class="text-end">План</th><th class="text-end">Факт</th><th class="text-end">Остаток</th><th></th></tr></thead>
+      <tbody>
+      {% for r in status.rows %}
+        <tr><td><span class="cat-badge"><span class="cat-ico sm" style="background:{{ r.category.color }}"><i data-lucide="{{ r.category.icon }}"></i></span>{{ r.category.name }}</span></td>
+          <td><div class="d-flex align-items-center gap-2"><div class="progress-pf {{ r.state }} flex-grow-1"><div style="width:{{ r.bar }}%"></div></div>
+            <span class="num small fw-bold {% if r.state == 'over' %}text-expense{% elif r.state == 'warn' %}text-accent{% endif %}" style="min-width:42px">{{ r.pct|floatformat:0 }}%</span></div></td>
+          <td class="text-end num">{{ r.limit|money:base_currency }}</td><td class="text-end num">{{ r.spent|money:base_currency }}</td>
+          <td class="text-end num {% if r.left < 0 %}text-expense fw-bold{% else %}text-income{% endif %}">{{ r.left|money:base_currency }}</td>
+          <td class="text-end text-nowrap"><button class="btn-icon" data-pf-modal="{% url 'budgets:limit_edit' r.limit_obj.pk %}"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+            <button class="btn-icon danger" data-pf-delete="{% url 'budgets:limit_delete' r.limit_obj.pk %}" data-pf-confirm="Удалить лимит по «{{ r.category.name }}»?"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></td></tr>
+      {% empty %}<tr><td colspan="6"><div class="empty"><div>Лимитов по категориям нет — нажмите «Лимит категории».</div></div></td></tr>{% endfor %}
+      </tbody></table></div></div>
+{% endif %}
+{% endblock %}

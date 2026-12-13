@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Долги{% endblock %}
+{% block page_title %}Платежи{% endblock %}
+{% block content %}
+{% include "payments/_tabs.html" with tab="debts" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Мне должны</div><div class="value text-income" style="font-size:1.2rem">{{ owe_me_sum|money:base_currency }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Я должен</div><div class="value text-expense" style="font-size:1.2rem">{{ i_owe_sum|money:base_currency }}</div></div></div>
+  <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 flex-wrap">
+    <button class="btn btn-income" data-pf-modal="{% url 'debts:add' %}?direction=owe_me">Мне должны</button>
+    <button class="btn btn-expense" data-pf-modal="{% url 'debts:add' %}?direction=i_owe">Я должен</button></div>
+</div>
+{% if not owe_me and not i_owe and not closed %}
+  <div class="card-pf empty py-5"><i data-lucide="handshake"></i><h5>Долгов нет</h5>
+    <p class="text-muted">Записывайте, кому вы одолжили и у кого заняли. Приложение напомнит о сроке возврата.</p></div>
+{% endif %}
+{% if owe_me %}<h6 class="mb-2">Мне должны</h6><div class="row g-2 mb-4">{% for d in owe_me %}{% include "debts/_card.html" %}{% endfor %}</div>{% endif %}
+{% if i_owe %}<h6 class="mb-2">Я должен</h6><div class="row g-2 mb-4">{% for d in i_owe %}{% include "debts/_card.html" %}{% endfor %}</div>{% endif %}
+{% if closed %}<h6 class="mb-2 text-muted">Закрытые</h6><div class="row g-2">{% for d in closed %}{% include "debts/_card.html" %}{% endfor %}</div>{% endif %}
+<p class="small text-muted mt-3">Долги между людьми ведутся отдельно и не меняют баланс счетов. Если деньги пришли или ушли со счёта, добавьте операцию сами.</p>
+{% endblock %}

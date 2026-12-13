@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}{{ goal.name }}{% endblock %}
+{% block page_title %}{{ goal.name }}{% endblock %}
+{% block content %}
+<a href="{% url 'goals:list' %}" class="text-decoration-none small">← Все цели</a>
+<div class="row g-3 mt-1">
+  <div class="col-12 col-lg-5"><div class="card-pf" style="padding:1.5rem">
+    <div class="d-flex gap-4 align-items-center">
+      <div class="goal-ring" style="--p:{{ goal.percent }};--c:{{ goal.color }};width:110px;height:110px"><div style="width:88px;height:88px;font-size:1.3rem">{{ goal.percent }}%</div></div>
+      <div><div class="text-muted small">Накоплено</div><div class="fs-4 fw-bold num">{{ goal.current|money:goal.currency }}</div>
+        <div class="text-muted small">из {{ goal.target_amount|money:goal.currency }}</div></div></div>
+    <hr>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Осталось</span><b class="num">{{ goal.remaining|money:goal.currency }}</b></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Дата достижения</span><b>{% if goal.deadline %}{{ goal.deadline|date:date_format }}{% else %}не задана{% endif %}</b></div>
+    {% if goal.monthly_needed %}<div class="d-flex justify-content-between small"><span class="text-muted">Откладывать в месяц</span><b class="num">{{ goal.monthly_needed|money:goal.currency }}</b></div>{% endif %}
+    {% if goal.note %}<div class="small text-muted mt-2">{{ goal.note }}</div>{% endif %}
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-income flex-grow-1" data-pf-modal="{% url 'goals:contribute' goal.pk %}">Пополнить</button>
+      <button class="btn btn-outline-pf" data-pf-modal="{% url 'goals:contribute' goal.pk %}?kind=withdraw">Снять</button></div>
+  </div></div>
+  <div class="col-12 col-lg-7"><div class="card-pf"><div class="card-head"><h6>История пополнений</h6></div><div class="card-body-pf">
+    {% for c in contributions %}
+      <div class="list-row"><span class="cat-ico sm" style="background:{% if c.amount < 0 %}var(--pf-expense){% else %}var(--pf-income){% endif %}"><i data-lucide="{% if c.amount < 0 %}arrow-up-right{% else %}arrow-down-right{% endif %}"></i></span>
+        <div class="grow"><div class="t">{% if c.amount < 0 %}Снятие{% else %}Пополнение{% endif %}</div><div class="s">{{ c.date|date:date_format }}{% if c.note %} · {{ c.note }}{% endif %}</div></div>
+        <div class="num fw-bold {% if c.amount < 0 %}text-expense{% else %}text-income{% endif %}">{{ c.amount|smoney:goal.currency }}</div>
+        <button class="btn-icon" data-pf-modal="{% url 'goals:contribution_edit' c.pk %}"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+        <button class="btn-icon danger" data-pf-delete="{% url 'goals:contribution_delete' c.pk %}" data-pf-confirm="Удалить запись?"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></div>
+    {% empty %}<div class="empty"><i data-lucide="piggy-bank"></i><div>Пополнений ещё не было</div></div>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

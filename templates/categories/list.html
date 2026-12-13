@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Категории{% endblock %}
+{% block page_title %}Категории{% endblock %}
+{% block content %}
+<div class="row g-3">
+{% for g in groups %}
+  <div class="col-12 col-xl-4">
+    <div class="card-pf h-100">
+      <div class="card-head"><h6 class="d-flex align-items-center gap-2"><span class="chip {{ g.kind }}">{{ g.label }}</span> <span class="text-muted fw-normal small">{{ g.items|length }}</span></h6>
+        <button class="btn btn-soft btn-sm" data-pf-modal="{% url 'categories:add' %}?type={{ g.kind }}"><i data-lucide="plus" style="width:15px;height:15px"></i> Категория</button></div>
+      <div class="card-body-pf">
+        {% for it in g.items %}
+        <div class="list-row {% if not it.c.is_active %}opacity-50{% endif %}">
+          <span class="cat-ico" style="background:{{ it.c.color }}"><i data-lucide="{{ it.c.icon }}"></i></span>
+          <div class="grow"><div class="t">{{ it.c.name }}{% if not it.c.is_active %} <span class="chip">скрыта</span>{% endif %}{% if it.c.is_return %} <span class="chip saving">возврат</span>{% endif %}</div>
+            <div class="s">{{ it.n }} опер.{% if it.month %} · в этом месяце {{ it.month|money:base_currency }}{% endif %}</div></div>
+          <button class="btn-icon" data-pf-modal="{% url 'categories:edit' it.c.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+          <button class="btn-icon danger" data-pf-delete="{% url 'categories:delete' it.c.pk %}" data-pf-confirm="Удалить категорию «{{ it.c.name }}»?" title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

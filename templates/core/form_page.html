@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card-pf mx-auto" style="max-width:720px">
+  <form method="post" novalidate enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="card-body-pf pt-4">
+      {% include "core/_form_fields.html" %}
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="javascript:history.back()" class="btn btn-outline-pf">Назад</a>
+        <button class="btn btn-primary">{{ submit }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

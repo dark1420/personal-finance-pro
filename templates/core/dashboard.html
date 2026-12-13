@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Дашборд{% endblock %}
+{% block page_title %}Дашборд{% endblock %}
+{% block content %}
+{% if not has_data %}
+<div class="card-pf mb-3" style="padding:1.5rem">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="cat-ico lg" style="background:var(--pf-primary)"><i data-lucide="sparkles"></i></div>
+    <div class="flex-grow-1"><h5 class="mb-1">Добро пожаловать!</h5>
+      <div class="text-muted">Начните с первой операции: зарплата или любая трата. Счёт «Основной счёт» создастся сам.</div></div>
+    <button class="btn btn-primary" data-pf-modal="{% url 'transactions:add' %}?type=income">Записать доход</button>
+    <button class="btn btn-outline-pf" data-pf-modal="{% url 'transactions:add' %}?type=expense">Записать расход</button>
+  </div>
+</div>
+{% endif %}
+
+{% if payday %}
+<div class="card-pf payday {{ payday.level }} mb-3">
+  <div class="row g-3 align-items-center">
+    <div class="col-12 col-lg-5">
+      <div class="label"><i data-lucide="calendar-clock" style="width:17px;height:17px"></i> До зарплаты {{ payday.days_left }} дн. · {{ payday.next|date:"j E" }}</div>
+      <div class="payday-value num">{{ payday.per_day|money:base_currency }}</div>
+      <div class="small">можно тратить в день</div>
+      {% if payday.level == 'danger' %}<div class="small text-expense fw-semibold mt-1">Денег до зарплаты не хватает: платежи и накопления съедают весь остаток.</div>
+      {% elif payday.level == 'warn' %}<div class="small mt-1" style="color:#c47d05">Это меньше, чем вы обычно тратите: в среднем {{ payday.recent_per_day|money:base_currency }} в день.</div>
+      {% else %}<div class="small text-muted mt-1">Вы тратите в среднем {{ payday.recent_per_day|money:base_currency }} в день за последние 30 дней.</div>{% endif %}
+    </div>
+    <div class="col-12 col-lg-7">
+      <table class="payday-sum">
+        <tr><td>Баланс на счетах</td><td class="num">{{ payday.balance|money:base_currency }}</td></tr>
+        {% if payday.excluded_goals and payday.goals_saved %}<tr><td>Минус отложено в целях</td><td class="num">−{{ payday.goals_saved|money:base_currency }}</td></tr>{% endif %}
+        <tr><td>Минус платежи до зарплаты{% if payday.items %} ({{ payday.items|length }}){% endif %}</td><td class="num">−{{ payday.obligations|money:base_currency }}</td></tr>
+        <tr class="total"><td>Можно потратить до зарплаты</td><td class="num">{{ payday.available|money:base_currency }}</td></tr>
+      </table>
+    </div>
+  </div>
+  {% if payday.items %}
+  <details class="mt-2"><summary class="small fw-semibold" style="cursor:pointer">Какие платежи учтены</summary>
+    <div class="mt-2">{% for i in payday.items %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ i.title }} <span class="text-muted">· {{ i.kind }} · {{ i.date|date:date_format }}{% if i.overdue %} · <span class="text-expense">просрочен</span>{% endif %}</span></span><span class="num">{{ i.amount|money:base_currency }}</span></div>{% endfor %}</div></details>
+  {% endif %}
+</div>
+{% else %}
+<div class="card-pf mb-3" style="padding:1.1rem 1.3rem">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <span class="cat-ico" style="background:var(--pf-accent)"><i data-lucide="calendar-clock"></i></span>
+    <div class="flex-grow-1"><div class="fw-bold">Сколько можно тратить в день до зарплаты?</div>
+      <div class="small text-muted">Укажите день зарплаты, и приложение посчитает с учётом платежей, кредитов и накоплений.</div></div>
+    <a class="btn btn-primary" href="/settings/?tab=salary">Указать день зарплаты</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card-pf hero-card stat-card"><div class="label"><span class="ico"><i data-lucide="wallet"></i></span>Баланс на счетах</div>
+      <div class="value" style="font-size:1.85rem">{{ cards.total|money:base_currency }}</div>
+      <span class="small" style="opacity:.85">{% if simple_mode %}Деньги, которые у вас сейчас{% else %}{{ accounts_count }} счетов · в {{ base_currency }}{% endif %}</span></div></div>
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card-pf stat-card hover"><div class="label"><span class="ico income"><i data-lucide="arrow-down-left"></i></span>Доходы за месяц</div>
+      <div class="value text-income">{{ cards.income|money:base_currency }}</div>
+      {% if cards.income_delta is not None %}<span class="delta {% if cards.income_delta >= 0 %}up{% else %}down{% endif %}">{{ cards.income_delta|floatformat:0 }}% к прошл. мес.</span>{% else %}<span class="delta neutral">за {{ month_start|date:"F" }}</span>{% endif %}</div></div>
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card-pf stat-card hover"><div class="label"><span class="ico expense"><i data-lucide="arrow-up-right"></i></span>Расходы за месяц</div>
+      <div class="value text-expense">{{ cards.expense|money:base_currency }}</div>
+      {% if cards.expense_delta is not None %}<span class="delta {% if cards.expense_delta <= 0 %}up{% else %}down{% endif %}">{{ cards.expense_delta|floatformat:0 }}% к прошл. мес.</span>{% else %}<span class="delta neutral">за {{ month_start|date:"F" }}</span>{% endif %}
+      <span class="small text-muted ms-1">{{ cards.avg_day|money:base_currency }} в день</span></div></div>
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf stat-card hover"><div class="label"><span class="ico primary"><i data-lucide="coins"></i></span>Осталось после расходов</div>
+    <div class="value {% if cards.net >= 0 %}text-income{% else %}text-expense{% endif %}">{{ cards.net|smoney:base_currency }}</div>
+    <span class="small text-muted">Доходы минус расходы за месяц</span></div></div>
+  {% if cards.saved_total or cards.saved %}
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf stat-card hover"><div class="label"><span class="ico saving"><i data-lucide="piggy-bank"></i></span>В накоплениях</div>
+    <div class="value text-saving">{{ cards.saved_total|money:base_currency }}</div>
+    <span class="small text-muted">В этом месяце отправлено: {{ cards.saved|money:base_currency }}</span></div></div>
+  {% else %}
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf stat-card hover"><div class="label"><span class="ico accent"><i data-lucide="piggy-bank"></i></span>В накоплениях</div>
+    <div class="value text-muted" style="font-size:1.1rem">Пока ничего</div>
+    <span class="small text-muted">Запишите операцию типа «Накопление»</span></div></div>
+  {% endif %}
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf stat-card hover"><div class="label"><span class="ico accent"><i data-lucide="shield"></i></span>Запас прочности</div>
+    {% if cushion %}<div class="value">{{ cushion.months|floatformat:1 }} мес.</div><span class="small text-muted">При расходах около {{ cushion.avg|money:base_currency }} в месяц</span>
+    {% else %}<div class="value text-muted" style="font-size:1.1rem">Нужна история</div><span class="small text-muted">Появится после первого полного месяца расходов</span>{% endif %}</div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-8"><div class="card-pf"><div class="card-head"><h6>Доходы и расходы · 12 месяцев</h6>{% if not simple_mode %}<a href="{% url 'analytics:index' %}" class="small fw-semibold text-decoration-none">Аналитика →</a>{% endif %}</div>
+    <div class="card-body-pf"><div class="chart-box"><canvas data-chart data-src="chart-data" data-key="flow" data-type="flow"></canvas></div></div></div></div>
+  <div class="col-12 col-xl-4"><div class="card-pf"><div class="card-head"><h6>Расходы по категориям · {{ month_start|date:"F" }}</h6></div>
+    <div class="card-body-pf"><div class="chart-box"><canvas data-chart data-src="chart-data" data-key="cats" data-type="doughnut"></canvas></div></div></div></div>
+
+  <div class="col-12 col-xl-8"><div class="card-pf h-100"><div class="card-head"><h6>Последние операции</h6><a href="{% url 'transactions:list' %}" class="small fw-semibold text-decoration-none">Все →</a></div>
+    <div class="card-body-pf">
+      {% for t in recent %}
+      <div class="list-row"><span class="cat-ico" style="background:{{ t.category.color }}"><i data-lucide="{{ t.category.icon }}"></i></span>
+        <div class="grow"><div class="t">{{ t.title }}</div><div class="s">{{ t.category.name }}{% if show_accounts %} · {{ t.account.name }}{% endif %} · {{ t.date|date:date_format }}</div></div>
+        <div class="num fw-bold {{ t|tx_class }}">{{ t|tx_money }}</div></div>
+      {% empty %}<div class="empty"><i data-lucide="receipt-text"></i><div>Операций пока нет</div></div>{% endfor %}
+    </div></div></div>
+
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Предстоящие платежи</h6><a href="{% url 'recurring:list' %}" class="small fw-semibold text-decoration-none">Все →</a></div>
+    <div class="card-body-pf">
+      {% for p in upcoming %}
+      <div class="list-row"><span class="cat-ico sm" style="background:{{ p.category.color }}"><i data-lucide="{{ p.category.icon }}"></i></span>
+        <div class="grow"><div class="t">{{ p.title }}</div><div class="s">{{ p.next_date|date:date_format }}{% if p.next_date <= today %} · <span class="text-expense">пора оплатить</span>{% endif %}</div></div>
+        <div class="num fw-semibold {% if p.type == 'income' %}text-income{% endif %}">{{ p.amount|money:p.account.currency }}</div></div>
+      {% empty %}<div class="empty"><i data-lucide="repeat"></i><div>Ближайших платежей нет</div></div>{% endfor %}
+    </div></div></div>
+
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf"><div class="card-head"><h6>Этот месяц и прошлый</h6></div>
+    <div class="card-body-pf"><div class="chart-box sm"><canvas data-chart data-src="chart-data" data-key="compare" data-type="compare"></canvas></div></div></div></div>
+
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Финансовые цели</h6><a href="{% url 'goals:list' %}" class="small fw-semibold text-decoration-none">Все →</a></div>
+    <div class="card-body-pf">
+      {% for g in goals %}
+      <div class="mb-3"><div class="d-flex justify-content-between align-items-center mb-1"><span class="fw-semibold d-flex align-items-center gap-2"><span class="cat-ico sm" style="background:{{ g.color }}"><i data-lucide="{{ g.icon }}"></i></span>{{ g.name }}</span><span class="fw-bold">{{ g.percent }}%</span></div>
+        <div class="progress-pf"><div style="width:{{ g.percent }}%;background:{{ g.color }}"></div></div>
+        <div class="small text-muted mt-1">{{ g.current|money:g.currency }} из {{ g.target_amount|money:g.currency }}</div></div>
+      {% empty %}<div class="empty"><i data-lucide="target"></i><div>Целей нет</div><button class="btn btn-soft btn-sm mt-2" data-pf-modal="{% url 'goals:add' %}">Создать цель</button></div>{% endfor %}
+    </div></div></div>
+
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Бюджет · {{ month_start|date:"F" }}</h6><a href="{% url 'budgets:index' %}" class="small fw-semibold text-decoration-none">Открыть →</a></div>
+    <div class="card-body-pf">
+      {% if budget %}
+        <div class="d-flex justify-content-between small mb-1"><span>Всего потрачено</span><span class="fw-bold num">{{ budget.spent|money:base_currency }} / {{ budget.total_limit|money:base_currency }}</span></div>
+        <div class="progress-pf {{ budget.state }} mb-3"><div style="width:{{ budget.bar }}%"></div></div>
+        {% for r in budget.rows|slice:":4" %}
+          <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ r.category.name }}</span><span class="num {% if r.state == 'over' %}text-expense fw-bold{% endif %}">{{ r.pct|floatformat:0 }}%</span></div>
+            <div class="progress-pf {{ r.state }}" style="height:6px"><div style="width:{{ r.bar }}%"></div></div></div>
+        {% endfor %}
+      {% else %}<div class="empty"><i data-lucide="chart-pie"></i><div>Бюджет на месяц не задан</div><a href="{% url 'budgets:index' %}" class="btn btn-soft btn-sm mt-2">Задать бюджет</a></div>{% endif %}
+    </div></div></div>
+
+  {% if obligations %}
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Кредиты и долги</h6><a href="{% url 'loans:list' %}" class="small fw-semibold text-decoration-none">Открыть →</a></div>
+    <div class="card-body-pf">
+      {% if obligations.loans %}
+      <div class="d-flex justify-content-between small mb-1"><span>Осталось по кредитам и рассрочкам</span><span class="fw-bold num text-expense">{{ obligations.loans_remaining|money:base_currency }}</span></div>
+      {% if obligations.loans_next %}<div class="small text-muted mb-3">Ближайший платёж: {{ obligations.loans_next.name }}, {{ obligations.loans_next.next_due|date:date_format }}, {{ obligations.loans_next.next_amount|money:base_currency }}</div>{% endif %}
+      {% endif %}
+      {% if obligations.owe_me %}<div class="d-flex justify-content-between small mb-1"><span>Мне должны</span><span class="fw-bold num text-income">{{ obligations.owe_me_sum|money:base_currency }}</span></div>{% endif %}
+      {% if obligations.i_owe %}<div class="d-flex justify-content-between small mb-1"><span>Я должен</span><span class="fw-bold num text-expense">{{ obligations.i_owe_sum|money:base_currency }}</span></div>{% endif %}
+      {% if obligations.overdue %}<div class="tip warning mt-2 mb-0"><i data-lucide="circle-alert"></i><div>Просроченных долгов: {{ obligations.overdue }}</div></div>{% endif %}
+    </div></div></div>
+  {% endif %}
+
+  {% if tips %}
+  <div class="col-12 col-md-6 col-xl-4"><div class="card-pf h-100"><div class="card-head"><h6>Советы</h6></div>
+    <div class="card-body-pf">{% for t in tips %}<div class="tip {{ t.level }}"><i data-lucide="{{ t.icon }}"></i><div>{{ t.text }}</div></div>{% endfor %}</div></div></div>
+  {% endif %}
+</div>
+{{ chart_payload|json_script:"chart-data" }}
+{% endblock %}

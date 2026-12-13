@@ -1,0 +1,23 @@
+{% load finance %}
+<div class="col-12 col-lg-6"><div class="card-pf h-100" style="padding:1.2rem">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <div style="min-width:0"><a href="{% url 'loans:detail' l.pk %}" class="fw-bold text-decoration-none text-reset d-block text-truncate">{{ l.name }}</a>
+      <span class="chip primary mt-1">{{ l.get_kind_display }}</span>
+      {% if l.is_closed %}<span class="chip income mt-1">Закрыт</span>{% elif l.is_overdue %}<span class="chip expense mt-1">Платёж просрочен</span>{% endif %}</div>
+    <div class="text-end"><div class="text-muted small">Осталось выплатить</div><div class="fw-bold fs-5 num">{{ l.remaining|money:base_currency }}</div></div>
+  </div>
+  <div class="progress-pf mt-3 {% if l.is_overdue %}over{% endif %}"><div style="width:{{ l.percent }}%"></div></div>
+  <div class="d-flex justify-content-between small mt-2"><span class="num">Выплачено {{ l.paid|money:base_currency }}</span><span class="text-muted num">из {{ l.total_amount|money:base_currency }}</span></div>
+  {% if not l.is_closed %}
+  <div class="row g-2 mt-2 small">
+    <div class="col-6"><div class="text-muted">Ближайший платёж</div><div class="fw-semibold num {% if l.is_overdue %}text-expense{% endif %}">{{ l.next_due|date:date_format }} · {{ l.next_amount|money:base_currency }}</div></div>
+    <div class="col-6"><div class="text-muted">Закрою</div><div class="fw-semibold">≈ {{ l.close_date|date:"F Y" }} · ещё {{ l.payments_left }} платежей</div></div>
+  </div>
+  {% endif %}
+  <div class="d-flex gap-2 mt-3">
+    {% if not l.is_closed %}<button class="btn btn-soft btn-sm flex-grow-1" data-pf-modal="{% url 'loans:pay' l.pk %}"><i data-lucide="check" style="width:15px;height:15px"></i> Внести платёж</button>{% endif %}
+    <a class="btn btn-outline-pf btn-sm {% if l.is_closed %}flex-grow-1{% endif %}" href="{% url 'loans:detail' l.pk %}">История</a>
+    <button class="btn-icon" data-pf-modal="{% url 'loans:edit' l.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+    <button class="btn-icon danger" data-pf-delete="{% url 'loans:delete' l.pk %}" data-pf-confirm="Удалить «{{ l.name }}» вместе с историей платежей? Расходы в операциях останутся." title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
+  </div>
+</div></div>

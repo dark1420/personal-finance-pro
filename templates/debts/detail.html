@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Долг: {{ debt.person }}{% endblock %}
+{% block page_title %}{{ debt.person }}{% endblock %}
+{% block content %}
+<a href="{% url 'debts:list' %}" class="text-decoration-none small">← Все долги</a>
+<div class="row g-3 mt-1">
+  <div class="col-12 col-lg-5"><div class="card-pf" style="padding:1.5rem">
+    <div class="chip {% if debt.direction == 'owe_me' %}income{% else %}expense{% endif %}">{{ debt.get_direction_display }}</div>
+    <div class="text-muted small mt-2">Осталось</div><div class="fs-3 fw-bold num">{{ debt.remaining|money:base_currency }}</div>
+    <div class="progress-pf my-3"><div style="width:{{ debt.percent }}%"></div></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Сумма долга</span><b class="num">{{ debt.amount|money:base_currency }}</b></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Дата займа</span><b>{{ debt.date|date:date_format }}</b></div>
+    <div class="d-flex justify-content-between small"><span class="text-muted">Вернуть до</span><b class="{% if debt.is_overdue %}text-expense{% endif %}">{% if debt.due_date %}{{ debt.due_date|date:date_format }}{% else %}не задано{% endif %}</b></div>
+    {% if debt.note %}<div class="small text-muted mt-2">{{ debt.note }}</div>{% endif %}
+    {% if not debt.is_closed %}<button class="btn btn-primary w-100 mt-3" data-pf-modal="{% url 'debts:pay' debt.pk %}">{% if debt.direction == 'owe_me' %}Мне вернули{% else %}Я вернул{% endif %}</button>{% endif %}
+  </div></div>
+  <div class="col-12 col-lg-7"><div class="card-pf"><div class="card-head"><h6>История возвратов</h6></div><div class="card-body-pf">
+    {% for p in payments %}
+      <div class="list-row"><span class="cat-ico sm" style="background:var(--pf-income)"><i data-lucide="check"></i></span>
+        <div class="grow"><div class="t">Возврат</div><div class="s">{{ p.date|date:date_format }}{% if p.note %} · {{ p.note }}{% endif %}</div></div>
+        <div class="num fw-bold">{{ p.amount|money:base_currency }}</div>
+        <button class="btn-icon danger" data-pf-delete="{% url 'debts:payment_delete' p.pk %}" data-pf-confirm="Удалить запись?"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></div>
+    {% empty %}<div class="empty"><i data-lucide="handshake"></i><div>Возвратов ещё не было</div></div>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

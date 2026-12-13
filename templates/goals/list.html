@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Цели{% endblock %}
+{% block page_title %}Финансовые цели{% endblock %}
+{% block content %}
+<div class="d-flex mb-3"><button class="btn btn-primary ms-auto" data-pf-modal="{% url 'goals:add' %}"><i data-lucide="plus" style="width:16px;height:16px"></i> Новая цель</button></div>
+{% if not active and not done %}
+  <div class="card-pf empty py-5"><i data-lucide="target"></i><h5>Целей пока нет</h5><p class="text-muted">Накопить на автомобиль, отпуск или резервный фонд — создайте цель и следите за прогрессом.</p>
+    <button class="btn btn-primary" data-pf-modal="{% url 'goals:add' %}">Создать цель</button></div>
+{% endif %}
+<div class="row g-3">
+  {% for g in active %}{% include "goals/_card.html" %}{% endfor %}
+</div>
+{% if done %}
+  <h6 class="mt-4 mb-3 text-muted">Достигнутые цели</h6>
+  <div class="row g-3">{% for g in done %}{% include "goals/_card.html" %}{% endfor %}</div>
+{% endif %}
+{% endblock %}

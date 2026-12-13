@@ -1,0 +1,144 @@
+{% load static finance %}<!doctype html>
+<html lang="ru" data-theme-pref="{{ app_settings.theme }}" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Personal Finance Pro{% endblock %} · Personal Finance Pro</title>
+  <script>
+    (function(){try{var p=localStorage.getItem('pf-theme')||document.documentElement.getAttribute('data-theme-pref')||'auto';
+    var d=p==='dark'||(p==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-bs-theme',d?'dark':'light');}catch(e){}})();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23635BFF'/><path d='M9 21l4-5 4 3 6-8' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="manifest" href="{% url 'core:manifest' %}">
+  <meta name="theme-color" content="#635BFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Финансы">
+  <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body data-theme-url="{% url 'core:theme_save' %}" data-tx-add-url="{% url 'transactions:add' %}"
+      data-dash-url="{% url 'core:dashboard' %}" data-tx-url="{% url 'transactions:list' %}" data-acc-url="{% url 'accounts:list' %}"
+      data-bud-url="{% url 'budgets:index' %}" data-goal-url="{% url 'goals:list' %}" data-an-url="{% url 'analytics:index' %}"
+      data-rec-url="{% url 'recurring:list' %}" data-cat-url="{% url 'categories:list' %}" data-rep-url="{% url 'reports:index' %}"
+      data-set-url="{% url 'core:settings' %}">
+
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
+  <a class="brand" href="{% url 'core:dashboard' %}">
+    <span class="brand-logo"><i data-lucide="trending-up"></i></span>
+    <span>Personal Finance <span style="color:var(--pf-primary)">Pro</span></span>
+  </a>
+  <nav class="nav-pf">
+    {% for n in nav %}
+      <a href="{{ n.url }}" class="{% if n.active %}active{% endif %}"><i data-lucide="{{ n.icon }}" style="width:19px;height:19px"></i>{{ n.title }}</a>
+    {% endfor %}
+  </nav>
+  <div class="sidebar-foot">
+    {% if user.is_authenticated %}
+    <div class="user-chip"><i data-lucide="circle-user" style="width:18px;height:18px"></i><span class="name">{{ user.get_username }}</span>
+      <a href="{% url 'users:password_change' %}" title="Сменить пароль" aria-label="Сменить пароль"><i data-lucide="key-round" style="width:16px;height:16px"></i></a>
+      <form method="post" action="{% url 'users:logout' %}" class="d-inline">{% csrf_token %}<button title="Выйти" aria-label="Выйти"><i data-lucide="log-out" style="width:16px;height:16px"></i></button></form>
+    </div>
+    {% endif %}
+    <div class="d-flex align-items-center gap-2 mb-1"><i data-lucide="database-backup" style="width:15px;height:15px"></i>
+      {% if app_settings.last_backup_at %}Копия: {{ app_settings.last_backup_at|date:"d.m H:i" }}{% else %}Копий ещё нет{% endif %}</div>
+    <div>Данные хранятся только на этом компьютере</div>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar">
+    <button class="icon-btn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Меню"><i data-lucide="menu"></i></button>
+    <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+    <form class="search-box" action="{% url 'transactions:list' %}" method="get" role="search">
+      <i data-lucide="search"></i>
+      <input id="globalSearch" class="form-control" type="search" name="q" placeholder="Поиск операций…  ( / )" autocomplete="off">
+    </form>
+    <button class="btn btn-primary d-none d-sm-inline-flex align-items-center gap-2" data-pf-modal="{% url 'transactions:add' %}"><i data-lucide="plus" style="width:17px;height:17px"></i>Операция</button>
+    <button class="icon-btn d-sm-none" data-pf-modal="{% url 'transactions:add' %}" aria-label="Добавить операцию"><i data-lucide="plus"></i></button>
+    <button class="icon-btn" data-bs-toggle="modal" data-bs-target="#calcModal" title="Калькулятор (C)"><i data-lucide="calculator"></i></button>
+    <div class="dropdown">
+      <button class="icon-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Уведомления" aria-label="Уведомления">
+        <i data-lucide="bell"></i>{% if budget_alerts or payment_alerts %}<span class="dot"></span>{% endif %}</button>
+      <div class="dropdown-menu dropdown-menu-end p-2" style="min-width:300px">
+        {% if payment_alerts %}
+          <div class="px-2 py-1 fw-semibold small">Платежи</div>
+          {% for line in payment_alerts %}<a class="dropdown-item rounded-3 py-2 small" href="{% url 'recurring:list' %}">{{ line }}</a>{% endfor %}
+          <hr class="my-1">
+        {% endif %}
+        <div class="px-2 py-1 fw-semibold small">Бюджет текущего месяца</div>
+        {% for a in budget_alerts %}
+          <a class="dropdown-item rounded-3 py-2" href="{% url 'budgets:index' %}">
+            <div class="d-flex justify-content-between gap-3"><span class="fw-semibold">{{ a.title }}</span>
+              <span class="chip {% if a.level == 'over' %}expense{% else %}warn{% endif %}">{{ a.pct }}%</span></div>
+            <div class="small text-muted">{{ a.spent|money:base_currency }} из {{ a.limit|money:base_currency }}</div></a>
+          <span data-budget-alert="{{ a.title }}-{{ a.level }}-{{ today|date:'Ym' }}" data-level="{{ a.level }}" hidden
+                data-text="{% if a.level == 'over' %}Бюджет превышен{% else %}Бюджет почти исчерпан{% endif %}: {{ a.title }} — {{ a.pct }}%"></span>
+        {% empty %}<div class="px-2 py-3 text-muted small">Превышений бюджета нет.</div>{% endfor %}
+      </div>
+    </div>
+    <button class="icon-btn" onclick="PF.toggleTheme()" title="Тема (M)" aria-label="Сменить тему"><i data-lucide="moon" class="icon-moon"></i><i data-lucide="sun" class="icon-sun"></i></button>
+    <button class="icon-btn d-none d-md-grid" data-bs-toggle="modal" data-bs-target="#helpModal" title="Горячие клавиши (?)"><i data-lucide="keyboard"></i></button>
+  </header>
+
+  <main class="content">{% block content %}{% endblock %}</main>
+</div>
+
+<!-- Универсальное модальное окно форм -->
+<div class="modal fade" id="pfModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" id="pfModalDialog"><div class="modal-content" id="pfModalContent"></div></div>
+</div>
+
+<!-- Подтверждение -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content">
+    <div class="modal-body text-center p-4">
+      <div class="cat-ico lg mx-auto mb-3" style="background:var(--pf-expense)"><i data-lucide="trash-2"></i></div>
+      <p id="confirmText" class="mb-3 fw-semibold"></p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button class="btn btn-outline-pf" data-bs-dismiss="modal">Отмена</button>
+        <button class="btn btn-expense" id="confirmOk">Да, продолжить</button></div>
+    </div></div></div>
+</div>
+
+<!-- Калькулятор расходов -->
+<div class="modal fade" id="calcModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Калькулятор</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="calc-screen"><div class="expr" id="calcExpr"></div><div class="res" id="calcRes">0</div></div>
+      <div class="calc" id="calcKeys"></div>
+      <button class="btn btn-soft w-100 mt-3" onclick="PF.calcToTransaction()"><i data-lucide="plus" style="width:16px;height:16px"></i> Создать расход на эту сумму</button>
+    </div></div></div>
+</div>
+
+<!-- Горячие клавиши -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Горячие клавиши</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><div class="row g-2 small">
+      <div class="col-6"><span class="kbd">N</span> новый расход</div><div class="col-6"><span class="kbd">I</span> новый доход</div>
+      <div class="col-6"><span class="kbd">/</span> поиск</div><div class="col-6"><span class="kbd">C</span> калькулятор</div>
+      <div class="col-6"><span class="kbd">M</span> тема светлая/тёмная</div><div class="col-6"><span class="kbd">?</span> эта подсказка</div>
+      <div class="col-12 mt-2 fw-semibold">Переход: нажмите <span class="kbd">G</span>, затем</div>
+      <div class="col-6"><span class="kbd">D</span> дашборд</div><div class="col-6"><span class="kbd">T</span> операции</div>
+      <div class="col-6"><span class="kbd">A</span> счета</div><div class="col-6"><span class="kbd">B</span> бюджет</div>
+      <div class="col-6"><span class="kbd">G</span> цели</div><div class="col-6"><span class="kbd">S</span> аналитика</div>
+      <div class="col-6"><span class="kbd">R</span> платежи</div><div class="col-6"><span class="kbd">C</span> категории</div>
+      <div class="col-6"><span class="kbd">P</span> отчёты</div><div class="col-6"><span class="kbd">E</span> настройки</div>
+    </div></div></div></div>
+</div>
+
+<div class="toast-container position-fixed top-0 end-0 p-3 mt-5" id="toastBox"></div>
+<div id="pf-messages" hidden>{% for m in messages %}<span data-level="{{ m.level_tag }}">{{ m }}</span>{% endfor %}</div>
+
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/lucide.min.js' %}"></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static_v 'js/app.js' %}"></script>
+<script src="{% static_v 'js/charts.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

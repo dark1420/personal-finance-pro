@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+.secret_key
+backups/*.sqlite3
+media/*
+!media/.gitkeep
+!backups/.gitkeep
+
+# личные данные и секреты: никогда не публиковать
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+.env
+*.log
+.claude/
+otchet_analiz_proekta.pdf

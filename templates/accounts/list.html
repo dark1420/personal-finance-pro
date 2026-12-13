@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Счета{% endblock %}
+{% block page_title %}Счета и денежные средства{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div><div class="text-muted small">Общий баланс по всем счетам</div><div class="fs-3 fw-bold num">{{ total|money:base_currency }}</div></div>
+  <div class="ms-auto d-flex gap-2">
+    <button class="btn btn-outline-pf" data-pf-modal="{% url 'accounts:transfer_add' %}" {% if not has_two %}disabled title="Нужно минимум два счёта"{% endif %}><i data-lucide="arrow-left-right" style="width:16px;height:16px"></i> Перевод</button>
+    <button class="btn btn-primary" data-pf-modal="{% url 'accounts:add' %}"><i data-lucide="plus" style="width:16px;height:16px"></i> Счёт</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for r in rows %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card-pf account-card hover {% if not r.account.is_active %}opacity-50{% endif %}" style="--ac:{{ r.account.color }}">
+      <div class="d-flex align-items-start gap-3">
+        <span class="cat-ico lg" style="background:{{ r.account.color }}"><i data-lucide="{{ r.account.icon }}"></i></span>
+        <div class="flex-grow-1"><div class="fw-bold">{{ r.account.name }}{% if not r.account.is_active %} <span class="chip">скрыт</span>{% endif %}</div><div class="small text-muted">{{ r.account.get_type_display }} · {{ r.account.currency }}</div></div>
+        <div class="dropdown"><button class="btn-icon" data-bs-toggle="dropdown"><i data-lucide="ellipsis" style="width:18px;height:18px"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item rounded-3" data-pf-modal="{% url 'accounts:edit' r.account.pk %}">Изменить</button></li>
+            <li><button class="dropdown-item rounded-3" data-pf-modal="{% url 'accounts:transfer_add' %}?from={{ r.account.pk }}">Перевести отсюда</button></li>
+            <li><button class="dropdown-item rounded-3 text-danger" data-pf-delete="{% url 'accounts:delete' r.account.pk %}" data-pf-confirm="Удалить счёт «{{ r.account.name }}»?">Удалить</button></li></ul></div>
+      </div>
+      <div class="fs-3 fw-bold num mt-3 {% if r.balance < 0 %}text-expense{% endif %}">{{ r.balance|money:r.account.currency }}</div>
+      {% if r.account.currency != base_currency %}<div class="small text-muted">≈ {{ r.base|money:base_currency }}</div>{% endif %}
+      <div class="d-flex gap-3 small mt-2"><span class="text-income">+ {{ r.income|money:r.account.currency }}</span><span class="text-expense">− {{ r.expense|money:r.account.currency }}</span></div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="card-pf empty"><i data-lucide="wallet"></i><div>Счетов пока нет</div><button class="btn btn-primary mt-2" data-pf-modal="{% url 'accounts:add' %}">Создать счёт</button></div></div>
+  {% endfor %}
+</div>
+
+<div class="card-pf"><div class="card-head"><h6>История переводов</h6><span class="small text-muted">Переводы между своими счетами не считаются доходами или расходами</span></div>
+  <div class="card-body-pf">
+    {% for t in transfers %}
+    <div class="list-row"><span class="cat-ico" style="background:var(--pf-primary)"><i data-lucide="arrow-left-right"></i></span>
+      <div class="grow"><div class="t">{{ t.from_account.name }} → {{ t.to_account.name }}</div><div class="s">{{ t.date|date:date_format }}{% if t.note %} · {{ t.note }}{% endif %}</div></div>
+      <div class="text-end num"><div class="fw-bold">−{{ t.amount|money:t.from_account.currency }}</div>{% if t.from_account.currency != t.to_account.currency %}<div class="small text-muted">+{{ t.to_amount|money:t.to_account.currency }}</div>{% endif %}</div>
+      <button class="btn-icon" data-pf-modal="{% url 'accounts:transfer_edit' t.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+      <button class="btn-icon danger" data-pf-delete="{% url 'accounts:transfer_delete' t.pk %}" data-pf-confirm="Удалить перевод? Балансы счетов пересчитаются." title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></div>
+    {% empty %}<div class="empty"><i data-lucide="arrow-left-right"></i><div>Переводов пока не было</div></div>{% endfor %}
+  </div></div>
+{% endblock %}

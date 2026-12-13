@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}{{ loan.name }}{% endblock %}
+{% block page_title %}{{ loan.name }}{% endblock %}
+{% block content %}
+<a href="{% url 'loans:list' %}" class="text-decoration-none small">← Все кредиты и рассрочки</a>
+<div class="row g-3 mt-1">
+  <div class="col-12 col-lg-5"><div class="card-pf" style="padding:1.5rem">
+    <div class="text-muted small">Осталось выплатить</div><div class="fs-3 fw-bold num">{{ loan.remaining|money:base_currency }}</div>
+    <div class="progress-pf my-3"><div style="width:{{ loan.percent }}%"></div></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Выплачено</span><b class="num">{{ loan.paid|money:base_currency }}</b></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Всего к выплате</span><b class="num">{{ loan.total_amount|money:base_currency }}</b></div>
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Платёж в месяц</span><b class="num">{{ loan.monthly_payment|money:base_currency }}</b></div>
+    {% if not loan.is_closed %}
+    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Ближайший платёж</span><b class="num {% if loan.is_overdue %}text-expense{% endif %}">{{ loan.next_due|date:date_format }}</b></div>
+    <div class="d-flex justify-content-between small"><span class="text-muted">Закрою примерно</span><b>{{ loan.close_date|date:"F Y" }}</b></div>
+    {% else %}<div class="chip income mt-2">Закрыт</div>{% endif %}
+    {% if loan.note %}<div class="small text-muted mt-2">{{ loan.note }}</div>{% endif %}
+    {% if not loan.is_closed %}<button class="btn btn-primary w-100 mt-3" data-pf-modal="{% url 'loans:pay' loan.pk %}">Внести платёж</button>{% endif %}
+  </div></div>
+  <div class="col-12 col-lg-7"><div class="card-pf"><div class="card-head"><h6>История платежей</h6></div><div class="card-body-pf">
+    {% if loan.already_paid %}<div class="list-row"><span class="cat-ico sm" style="background:var(--pf-primary)"><i data-lucide="history"></i></span>
+      <div class="grow"><div class="t">До начала учёта</div><div class="s">Указано при создании</div></div><div class="num fw-bold">{{ loan.already_paid|money:base_currency }}</div></div>{% endif %}
+    {% for p in payments %}
+      <div class="list-row"><span class="cat-ico sm" style="background:var(--pf-income)"><i data-lucide="check"></i></span>
+        <div class="grow"><div class="t">Платёж</div><div class="s">{{ p.date|date:date_format }}{% if p.note %} · {{ p.note }}{% endif %}{% if p.transaction_id %} · записан в операции{% endif %}</div></div>
+        <div class="num fw-bold">{{ p.amount|money:base_currency }}</div>
+        <button class="btn-icon danger" data-pf-delete="{% url 'loans:payment_delete' p.pk %}" data-pf-confirm="Удалить платёж?{% if p.transaction_id %} Расход в операциях тоже удалится.{% endif %}"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></div>
+    {% empty %}{% if not loan.already_paid %}<div class="empty"><i data-lucide="receipt-text"></i><div>Платежей ещё не было</div></div>{% endif %}{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

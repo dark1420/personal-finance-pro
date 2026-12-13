@@ -1,0 +1,18 @@
+{% load finance %}
+<div class="col-12"><div class="card-pf" style="padding:1rem 1.2rem">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <span class="cat-ico" style="background:{% if d.direction == 'owe_me' %}var(--pf-income){% else %}var(--pf-expense){% endif %}"><i data-lucide="{% if d.direction == 'owe_me' %}arrow-down-left{% else %}arrow-up-right{% endif %}"></i></span>
+    <div class="flex-grow-1" style="min-width:180px"><a href="{% url 'debts:detail' d.pk %}" class="fw-bold text-decoration-none text-reset">{{ d.person }}</a>
+      <div class="small text-muted">{{ d.date|date:date_format }}{% if d.due_date %} · вернуть до {{ d.due_date|date:date_format }}{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</div>
+      {% if d.is_overdue %}<span class="chip expense mt-1">Просрочен</span>{% elif d.days_left is not None and d.days_left <= 7 %}<span class="chip warn mt-1">Срок через {{ d.days_left }} дн.</span>{% endif %}
+      {% if d.is_closed %}<span class="chip income mt-1">Закрыт</span>{% endif %}</div>
+    <div class="text-end" style="min-width:160px"><div class="fw-bold num {% if d.direction == 'owe_me' %}text-income{% else %}text-expense{% endif %}">{{ d.remaining|money:base_currency }}</div>
+      <div class="small text-muted num">из {{ d.amount|money:base_currency }}</div></div>
+    <div class="d-flex gap-1">
+      {% if not d.is_closed %}<button class="btn btn-soft btn-sm" data-pf-modal="{% url 'debts:pay' d.pk %}">{% if d.direction == 'owe_me' %}Мне вернули{% else %}Я вернул{% endif %}</button>{% endif %}
+      <button class="btn-icon" data-pf-modal="{% url 'debts:edit' d.pk %}" title="Изменить"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+      <button class="btn-icon danger" data-pf-delete="{% url 'debts:delete' d.pk %}" data-pf-confirm="Удалить долг «{{ d.person }}»?" title="Удалить"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
+    </div>
+  </div>
+  {% if d.paid %}<div class="progress-pf mt-2" style="height:6px"><div style="width:{{ d.percent }}%"></div></div>{% endif %}
+</div></div>

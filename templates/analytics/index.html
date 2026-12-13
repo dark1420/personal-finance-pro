@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Аналитика{% endblock %}
+{% block page_title %}Аналитика{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="seg">{% for key, label in periods %}<a class="{% if key == period %}active{% endif %}" href="?period={{ key }}&d={{ anchor|date:'Y-m-d' }}{% if key == 'custom' %}&start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}{% endif %}">{{ label }}</a>{% endfor %}</div>
+  {% if period != 'custom' %}
+  <div class="seg"><a href="?period={{ period }}&d={{ prev_anchor|date:'Y-m-d' }}">‹</a><span class="px-2 fw-semibold align-self-center small">{{ start|date:date_format }} — {{ end|date:date_format }}</span><a href="?period={{ period }}&d={{ next_anchor|date:'Y-m-d' }}">›</a></div>
+  {% else %}
+  <form method="get" class="d-flex gap-2 align-items-center"><input type="hidden" name="period" value="custom">
+    <input type="date" class="form-control form-control-sm" name="start" value="{{ start|date:'Y-m-d' }}" required><span>—</span>
+    <input type="date" class="form-control form-control-sm" name="end" value="{{ end|date:'Y-m-d' }}" required>
+    <button class="btn btn-primary btn-sm">Показать</button></form>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Доходы</div><div class="value text-income">{{ cur.income|money:base_currency }}</div>
+    {% if deltas.income is not None %}<span class="delta {% if deltas.income >= 0 %}up{% else %}down{% endif %}">{{ deltas.income|floatformat:0 }}% к пред. периоду</span>{% endif %}</div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Расходы</div><div class="value text-expense">{{ cur.expense|money:base_currency }}</div>
+    {% if deltas.expense is not None %}<span class="delta {% if deltas.expense <= 0 %}up{% else %}down{% endif %}">{{ deltas.expense|floatformat:0 }}% к пред. периоду</span>{% endif %}</div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Осталось после расходов</div><div class="value {% if cur.net >= 0 %}text-income{% else %}text-expense{% endif %}">{{ cur.net|smoney:base_currency }}</div>
+    <span class="small text-muted">Отправлено в накопления: {{ cur.saved|money:base_currency }}</span></div></div>
+  <div class="col-6 col-lg-3"><div class="card-pf stat-card"><div class="label">Расходы от доходов</div><div class="value">{{ ratio|pct:0 }}</div>
+    <span class="small text-muted">Средняя трата: {{ avg_expense|money:base_currency }}</span></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-8"><div class="card-pf"><div class="card-head"><h6>Доходы и расходы</h6><span class="small text-muted">{{ tx_count }} операций · {{ avg_day|money:base_currency }} в день</span></div>
+    <div class="card-body-pf"><div class="chart-box"><canvas data-chart data-src="chart-data" data-key="flow" data-type="flow"></canvas></div></div></div></div>
+  <div class="col-12 col-xl-4"><div class="card-pf"><div class="card-head"><h6>Расходы по категориям</h6></div>
+    <div class="card-body-pf"><div class="chart-box"><canvas data-chart data-src="chart-data" data-key="cats" data-type="doughnut"></canvas></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12"><div class="card-pf h-100"><div class="card-head"><h6>Категории: период и предыдущий период</h6><span class="small text-muted">{{ pstart|date:date_format }} — {{ pend|date:date_format }}</span></div>
+    <div class="table-responsive"><table class="table table-pf"><thead><tr><th>Категория</th><th class="text-end">Сейчас</th><th class="text-end">Раньше</th><th class="text-end">Изм.</th><th class="text-end">Доля</th></tr></thead><tbody>
+      {% for c in cats %}<tr><td><span class="cat-badge"><span class="cat-ico sm" style="background:{{ c.color }}"><i data-lucide="{{ c.icon }}"></i></span>{{ c.name }}</span></td>
+        <td class="text-end num fw-semibold">{{ c.amount|money:base_currency }}</td><td class="text-end num text-muted">{{ c.prev|money:base_currency }}</td>
+        <td class="text-end">{% if c.delta is not None %}<span class="delta {% if c.delta <= 0 %}up{% else %}down{% endif %}">{{ c.delta|floatformat:0 }}%</span>{% else %}<span class="delta neutral">нов.</span>{% endif %}</td>
+        <td class="text-end num">{{ c.share|floatformat:1 }}%</td></tr>
+      {% empty %}<tr><td colspan="5"><div class="empty">Нет расходов за период</div></td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{{ chart_payload|json_script:"chart-data" }}
+{% endblock %}

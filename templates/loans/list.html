@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Кредиты и рассрочки{% endblock %}
+{% block page_title %}Платежи{% endblock %}
+{% block content %}
+{% include "payments/_tabs.html" with tab="loans" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Осталось выплатить</div><div class="value text-expense" style="font-size:1.2rem">{{ remaining|money:base_currency }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-pf stat-card"><div class="label">Платежей в месяц</div><div class="value" style="font-size:1.2rem">{{ monthly|money:base_currency }}</div></div></div>
+  <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end">
+    <button class="btn btn-primary" data-pf-modal="{% url 'loans:add' %}"><i data-lucide="plus" style="width:16px;height:16px"></i> Кредит или рассрочка</button></div>
+</div>
+{% if not active and not closed %}
+  <div class="card-pf empty py-5"><i data-lucide="landmark"></i><h5>Кредитов и рассрочек нет</h5>
+    <p class="text-muted">Добавьте кредит или рассрочку, и приложение покажет остаток долга, дату закрытия и платёж до зарплаты.</p>
+    <button class="btn btn-primary" data-pf-modal="{% url 'loans:add' %}">Добавить</button></div>
+{% endif %}
+<div class="row g-3">{% for l in active %}{% include "loans/_card.html" %}{% endfor %}</div>
+{% if closed %}<h6 class="mt-4 mb-3 text-muted">Закрытые</h6><div class="row g-3">{% for l in closed %}{% include "loans/_card.html" %}{% endfor %}</div>{% endif %}
+<p class="small text-muted mt-3">Суммы кредитов считаются в основной валюте. Платёж, записанный здесь, попадает в операции как расход в категории «Кредиты и рассрочки».</p>
+{% endblock %}

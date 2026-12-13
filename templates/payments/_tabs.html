@@ -1,0 +1,5 @@
+<div class="seg mb-3" role="tablist">
+  <a class="{% if tab == 'recurring' %}active{% endif %}" href="{% url 'recurring:list' %}">Регулярные платежи</a>
+  <a class="{% if tab == 'loans' %}active{% endif %}" href="{% url 'loans:list' %}">Кредиты и рассрочки</a>
+  <a class="{% if tab == 'debts' %}active{% endif %}" href="{% url 'debts:list' %}">Долги</a>
+</div>

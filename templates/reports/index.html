@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block title %}Отчёты{% endblock %}
+{% block page_title %}Отчёты и выгрузка{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-6"><div class="card-pf h-100"><div class="card-head"><h6><i data-lucide="calendar" style="width:17px;height:17px"></i> Отчёт за месяц (PDF)</h6></div><div class="card-body-pf">
+    <p class="small text-muted">Доходы, расходы, сколько отправлено в накопления, расходы по категориям и самые крупные траты.</p>
+    <form method="get" action="{% url 'reports:month' %}" target="_blank" class="row g-2">
+      <div class="col-6"><select name="month" class="form-select">{% for n, name in months %}<option value="{{ n }}" {% if n == cur_month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      <div class="col-6"><select name="year" class="form-select">{% for y in years %}<option value="{{ y }}" {% if y == cur_year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+      <div class="col-12 d-flex gap-2"><button class="btn btn-primary" name="inline" value="1">Открыть PDF</button><button class="btn btn-outline-pf">Скачать</button></div></form></div></div></div>
+  <div class="col-12 col-lg-6"><div class="card-pf h-100"><div class="card-head"><h6><i data-lucide="file-spreadsheet" style="width:17px;height:17px"></i> Выгрузка операций</h6></div><div class="card-body-pf">
+    <form method="get" class="row g-2 align-items-end" id="exportForm">
+      <div class="col-6"><label class="form-label">С даты</label><input type="date" name="date_from" class="form-control"></div>
+      <div class="col-6"><label class="form-label">По дату</label><input type="date" name="date_to" class="form-control"></div>
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-primary" formaction="{% url 'reports:xlsx' %}"><i data-lucide="file-spreadsheet" style="width:16px;height:16px"></i> Excel (.xlsx)</button>
+        <button class="btn btn-outline-pf" formaction="{% url 'reports:csv' %}"><i data-lucide="file-down" style="width:16px;height:16px"></i> CSV</button></div>
+    </form>
+    <div class="small text-muted mt-2">Без дат выгружаются все операции. Выгрузить найденное по фильтрам можно на странице «Операции». Импорт CSV находится в «Настройки, Данные».</div></div></div></div>
+</div>
+{% endblock %}
